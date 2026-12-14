@@ -81,6 +81,28 @@ td.c{text-align:center;width:44px;font-size:12px}
 .note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
 details summary{cursor:pointer;color:var(--mut);font-size:13px;margin:6px 0}
 @media print{.bar,.tabs,.tools,#back{display:none}.wrap{max-width:none}}
+.tlx{position:relative;height:56px;margin:0 22px}
+.tlx .ax{position:absolute;left:0;right:0;top:20px;border-top:1px solid var(--line)}
+.tlx .dot{position:absolute;top:14px;width:12px;height:12px;border-radius:50%;background:var(--acc);margin-left:-6px;border:2px solid var(--panel)}
+.tlx .dot.too{background:var(--bad)}
+.tlx .dl{position:absolute;top:29px;font-size:10px;line-height:1;color:var(--mut);transform:translateX(-50%);white-space:nowrap}
+.tlx .dl.r1{top:1px}
+.tlx .dl.r2{top:42px}
+.tlx .dl.too{color:var(--bad);font-weight:600}
+.tlx.big .dl{font-size:11px}
+td.tlcell{min-width:380px}
+.tlbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 0 4px;margin:6px 0 10px}
+.tlends{display:flex;justify-content:space-between;font-size:10px;color:var(--mut);padding:0 10px}
+.pill{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok);border-color:transparent}
+.pill.bad{background:var(--badbg);color:var(--bad);border-color:transparent}
+.mg{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:0 0 10px;overflow:hidden}
+.mgh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.vr{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.vr:last-child{border-bottom:none}
+.vph img{width:96px;height:72px;object-fit:cover;border-radius:6px;display:block;cursor:zoom-in}
+.vr.zoom{grid-template-columns:1fr}
+.vr.zoom .vph img{width:100%;max-width:420px;height:auto;cursor:zoom-out}
 </style>
 </head>
 <body>
@@ -90,10 +112,10 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px;margin:6px 0}
 
   <div class="bar" id="controles">
     <span class="seg" role="group" aria-label="Regra">
-      <button id="r-mes" aria-pressed="true">Por mês</button>
-      <button id="r-30" aria-pressed="false">A cada 30 dias</button>
+      <button id="r-30" aria-pressed="true">A cada 30 dias</button>
+      <button id="r-mes" aria-pressed="false">Por mês</button>
     </span>
-    <label id="prazo-l" hidden>Prazo <input type="number" id="prazo" min="7" max="90" step="1" value="30"> dias</label>
+    <label id="prazo-l">Prazo <input type="number" id="prazo" min="7" max="90" step="1" value="30"> dias</label>
     <label>De <select id="de"></select></label>
     <label>até <select id="ate"></select></label>
     <label>Técnico <select id="tec"></select></label>
@@ -140,13 +162,15 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px;margin:6px 0}
     </div>
 
     <div id="tab-trocas" hidden>
-      <div class="tools">
+      <h3>Trocas feitas com menos de 9 meses da anterior</h3>
+      <p class="mut small" id="trap-txt"></p>
+      <div class="cards" id="tcards"></div>
+      <div class="tools" style="margin-top:14px">
         <label class="small">Mostrar <select id="tmostrar">
-          <option value="freq">Trocadas com frequência demais (duas trocas com menos de 9 meses)</option>
+          <option value="freq">Só casas com troca em menos de 9 meses</option>
           <option value="todas">Todas as casas com troca</option>
-          <option value="sem">Sem troca há 13 meses ou mais</option>
         </select></label>
-        <span class="mut small">Cada ponto é uma troca de filtro ou cartucho faturada nos últimos 2 anos. Vermelho: menos de 9 meses depois da anterior.</span>
+        <span class="mut small">Cada ponto é uma troca de filtro ou cartucho faturada nos últimos 2 anos, com a data embaixo. Vermelho: menos de 9 meses depois da anterior.</span>
       </div>
       <div class="tw"><table id="trocas"><thead></thead><tbody></tbody></table></div>
       <div class="tools"><span class="mut small" id="trocas-n"></span><button id="tmais" hidden>Mostrar mais 100</button></div>
@@ -184,8 +208,8 @@ const tipo = (t) => TIPO[t] || t;
 const CUR = D.hoje.slice(0,7);
 const MESES = D.meses;
 const FECHADOS = MESES.filter((k) => k !== CUR);
-const S = {regra: 'mes', prazo: 30, de: FECHADOS[0], ate: CUR, tec: '', cli: '', minm: 0, inat: false, q: '',
-  sk: 'perd', sd: -1, csk: 'perd', csd: -1, tsk: 'menor', tsd: 1, mostrar: '', tmostrar: 'freq', lim: 150, tlim: 100, tab: 'casas'};
+const S = {regra: '30', prazo: 30, de: FECHADOS[0], ate: CUR, tec: '', cli: '', minm: 0, inat: false, q: '',
+  sk: 'perd', sd: -1, csk: 'perd', csd: -1, tsk: 'rap', tsd: -1, mostrar: '', tmostrar: 'freq', lim: 150, tlim: 100, tab: 'casas'};
 const casaById = new Map(D.casas.map((c) => [c.id, c]));
 const trocasBy = new Map();
 for (const t of D.trocas) { if (!trocasBy.has(t.id)) trocasBy.set(t.id, []); trocasBy.get(t.id).push(t); }
@@ -411,50 +435,78 @@ function desenhaCasas() {
   $('mais').hidden = rows.length <= S.lim;
 }
 
-function miniTimeline(trs, width) {
-  const box = el('span', {class: 'mini'}); box.style.width = width + 'px';
-  box.append(el('span', {class: 'ax'}));
+function timeline(trs, big) {
+  const box = el('div', {class: 'tlx' + (big ? ' big' : '')});
+  box.append(el('div', {class: 'ax'}));
   const end = new Date(D.hoje + 'T12:00:00Z'), start = new Date(end - 730 * 864e5);
+  const near = big ? 0.06 : 0.15;
+  const rows = [-1, -1, -1];  // last x used in each label row: below, above, lower
   for (const t of trs) {
-    const x = (new Date(t.data + 'T12:00:00Z') - start) / (end - start);
-    const d = el('span', {class: 'dot' + (t.desde != null && t.desde < 9 ? ' too' : ''), title: dbr(t.data) + ' · ' + tipo(t.tipo) + ' · ' + t.ordem});
-    d.style.left = (Math.max(0, Math.min(1, x)) * 100) + '%';
+    const x = Math.max(0, Math.min(1, (new Date(t.data + 'T12:00:00Z') - start) / (end - start)));
+    const too = t.desde != null && t.desde < 9;
+    const d = el('span', {class: 'dot' + (too ? ' too' : ''), title: dbr(t.data) + ' · ' + tipo(t.tipo) + ' · ' + t.ordem + (t.por ? ' · ' + t.por : '')});
+    d.style.left = (x * 100) + '%';
     box.append(d);
+    let r = rows.findIndex((last) => last < 0 || x - last >= near);
+    if (r < 0) r = rows.indexOf(Math.min(...rows));
+    rows[r] = x;
+    const l = el('span', {class: 'dl r' + r + (too ? ' too' : '')}, dbr(t.data));
+    l.style.left = (x * 100) + '%';
+    box.append(l);
   }
   return box;
 }
 
+function trocasRapidas() {
+  return D.trocas.filter((t) => t.desde != null && t.desde < 9).filter((t) => {
+    const c = casaById.get(t.id);
+    if (!c || !casaPassa(c)) return false;
+    const quem = c.tec;
+    if (S.tec && quem !== S.tec) return false;
+    return S.inat || ATIVOS.has(quem);
+  });
+}
+
 function desenhaTrocas() {
-  const cols = [{h: 'Endereço', k: 'end'}, {h: 'Técnico atual', k: 'tec'}, {h: 'Trocas em 2 anos', k: 'n', r: 1}, {h: 'Menor intervalo (meses)', k: 'menor', r: 1}, {h: 'Última troca', k: 'ult'}, {h: 'Últimos 2 anos'}];
+  const rap = trocasRapidas();
+  const by = new Map();
+  for (const t of rap) {
+    const quem = casaById.get(t.id).tec;
+    if (!by.has(quem)) by.set(quem, {tec: quem, n: 0, casas: new Set()});
+    const r = by.get(quem); r.n++; r.casas.add(t.id);
+  }
+  const cs = $('tcards'); cs.replaceChildren();
+  for (const r of [...by.values()].sort((a, b) => b.n - a.n || a.tec.localeCompare(b.tec, 'pt-BR'))) {
+    const b = el('button', {class: 'card' + (S.tec === r.tec ? ' sel' : ''), title: 'Mostrar só ' + r.tec});
+    b.append(el('div', {class: 'n'}, r.tec + (ATIVOS.has(r.tec) ? '' : ' (inativo)')),
+      el('div', {class: 'big'}, nf(r.n)),
+      el('div', {class: 'lbl'}, (r.n === 1 ? 'troca' : 'trocas') + ' com menos de 9 meses · ' + nf(r.casas.size) + (r.casas.size === 1 ? ' casa' : ' casas')));
+    b.addEventListener('click', () => { S.tec = S.tec === r.tec ? '' : r.tec; $('tec').value = S.tec; S.tlim = 100; tudo(); });
+    cs.append(b);
+  }
+  if (!by.size) cs.append(el('p', {class: 'mut'}, 'Nenhuma troca com menos de 9 meses nesses filtros.'));
+  $('trap-txt').textContent = nf(rap.length) + (rap.length === 1 ? ' troca feita' : ' trocas feitas') + ' menos de 9 meses depois da anterior, em ' + nf(new Set(rap.map((t) => t.id)).size) + ' casas, nos últimos 2 anos, agrupadas pelo técnico atual de cada casa.';
+
+  const cols = [{h: 'Endereço', k: 'end'}, {h: 'Técnico atual', k: 'tec'}, {h: 'Trocas em 2 anos', k: 'n', r: 1}, {h: 'Com menos de 9 meses', k: 'rap', r: 1}, {h: 'Menor intervalo (meses)', k: 'menor', r: 1}, {h: 'Últimos 2 anos (datas das trocas)'}];
   const t = $('trocas');
-  head(t, cols, S.tsk, S.tsd, (k) => { if (S.tsk === k) S.tsd = -S.tsd; else { S.tsk = k; S.tsd = k === 'n' || k === 'ult' ? -1 : 1; } desenhaTrocas(); });
-  let rows = D.casas.filter((c) => casaPassa(c) && (!S.tec || c.tec === S.tec));
-  if (S.tmostrar === 'freq') rows = rows.filter((c) => c.flag === 'Too often');
-  else if (S.tmostrar === 'todas') rows = rows.filter((c) => c.trocas > 0);
-  else rows = rows.filter((c) => c.flag === 'None in 13 months');
-  rows = sortRows(rows.map((c) => ({c, end: c.end, tec: c.tec, n: c.trocas, menor: c.menor, ult: c.ult_troca || ''})), S.tsk, S.tsd);
+  head(t, cols, S.tsk, S.tsd, (k) => { if (S.tsk === k) S.tsd = -S.tsd; else { S.tsk = k; S.tsd = k === 'end' || k === 'tec' || k === 'menor' ? 1 : -1; } desenhaTrocas(); });
+  const rapPor = new Map(); for (const x of rap) rapPor.set(x.id, (rapPor.get(x.id) || 0) + 1);
+  let rows = D.casas.filter((c) => casaPassa(c) && c.trocas > 0);
+  if (S.tmostrar === 'freq') rows = rows.filter((c) => rapPor.has(c.id));
+  else if (S.tec) rows = rows.filter((c) => c.tec === S.tec);
+  rows = sortRows(rows.map((c) => ({c, end: c.end, tec: c.tec, n: c.trocas, rap: rapPor.get(c.id) || 0, menor: c.menor})), S.tsk, S.tsd);
   const tb = el('tbody');
   for (const r of rows.slice(0, S.tlim)) {
     const tr = el('tr', {class: 'click'});
-    tr.append(el('td', null, r.end), el('td', null, r.tec), el('td', {class: 'r'}, nf(r.n)), el('td', {class: 'r'}, r.menor == null ? '—' : String(r.menor).replace('.', ',')), el('td', null, dbr(r.ult)));
-    const td = el('td'); td.append(miniTimeline(trocasBy.get(r.c.id) || [], 220)); tr.append(td);
+    tr.append(el('td', null, r.end), el('td', null, r.tec), el('td', {class: 'r'}, nf(r.n)), el('td', {class: 'r' + (r.rap ? ' bad' : '')}, nf(r.rap)),
+      el('td', {class: 'r'}, r.menor == null ? '—' : String(r.menor).replace('.', ',')));
+    const td = el('td', {class: 'tlcell'}); td.append(timeline(trocasBy.get(r.c.id) || [], false)); tr.append(td);
     tr.addEventListener('click', () => abreCasa(r.c.id));
     tb.append(tr);
   }
   t.tBodies[0].replaceWith(tb);
   $('trocas-n').textContent = 'Mostrando ' + nf(Math.min(S.tlim, rows.length)) + ' de ' + nf(rows.length) + ' casas.';
   $('tmais').hidden = rows.length <= S.tlim;
-}
-
-window.FA_FOTOS = window.FA_FOTOS || {};
-window.FA_FOTOS_ADD = (s, rows) => { window.FA_FOTOS[s] = rows; if (S.casa) desenhaCasa(S.casa); };
-function carregaFotos(tec) {
-  if (D.sem_fotos) return;
-  const s = slug(tec);
-  if (window.FA_FOTOS[s] || !D.fotos.includes(s) || document.querySelector('script[data-fotos="' + s + '"]')) return;
-  const sc = el('script', {src: 'fotos/' + s + '.js', 'data-fotos': s});
-  sc.onerror = () => { window.FA_FOTOS[s] = 'erro'; if (S.casa) desenhaCasa(S.casa); };
-  document.body.append(sc);
 }
 
 function abreCasa(id) {
@@ -470,56 +522,60 @@ function fechaCasa() {
 }
 $('back').addEventListener('click', fechaCasa);
 
+const SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 function desenhaCasa(id) {
   const c = casaById.get(id), box = $('casa');
   if (!c) { box.replaceChildren(el('p', null, 'Casa não encontrada.')); return; }
-  carregaFotos(c.tec);
   const k = [];
   k.push(el('h2', null, c.end));
   k.push(el('p', {class: 'mut'}, c.id + ' · ' + c.cliente + ' · Técnico atual: ' + c.tec));
   const per = periodos(c.id);
   const fecha = FECHADOS.filter((m) => c.m[m] === 'washed' || c.m[m] === 'missed');
+  const trs = trocasBy.get(c.id) || [];
   const facts = el('div', {class: 'facts'});
   const f = (l, v) => { const d = el('div', {class: 'fact'}); d.append(el('span', {class: 'mut small'}, l), el('b', null, v)); return d; };
   facts.append(
-    f('Meses com filtro limpo', nf(fecha.filter((m) => c.m[m] === 'washed').length) + ' de ' + nf(fecha.length)),
     f('Limpezas perdidas (' + S.prazo + ' dias)', nf(per.filter((p) => p.tipo === 'atraso').length)),
+    f('Meses com filtro limpo', nf(fecha.filter((m) => c.m[m] === 'washed').length) + ' de ' + nf(fecha.length)),
     f('Último filtro limpo', dbr(c.ult)),
-    f('Trocas de filtro em 2 anos', nf(c.trocas)));
+    f('Trocas com menos de 9 meses', nf(trs.filter((t) => t.desde != null && t.desde < 9).length) + ' de ' + nf(trs.length)));
   k.push(facts);
 
-  k.push(el('h3', null, 'Mês a mês'));
-  const strip = el('div', {class: 'strip'});
-  for (const m of MESES) {
-    const st = c.m[m];
-    const d = el('div', {class: st === 'washed' ? 'ok' : st === 'missed' ? 'bad' : ''});
-    d.append(el('b', null, mlabel(m)), el('br'), document.createTextNode(st === 'washed' ? 'Filtro limpo' : st === 'missed' ? 'Limpeza perdida' : m === CUR ? 'Em andamento' : (c.t[m] ? 'Não conta' : 'Sem visita')));
-    if (c.t[m]) { d.append(el('br')); d.append(el('span', {class: 'small'}, c.t[m])); }
-    strip.append(d);
-  }
-  k.push(strip);
-
-  k.push(el('h3', null, 'Fotos do filtro'));
-  const fs = window.FA_FOTOS[slug(c.tec)];
-  const ph = el('div', {class: 'photos'});
-  const vs = new Map((D.visitas[c.id] || []).map((v) => [v[1], v]));
-  if (D.sem_fotos) ph.append(el('p', {class: 'mut'}, 'Esta versão não inclui as fotos.'));
-  else if (fs === 'erro') ph.append(el('p', {class: 'mut'}, 'Não foi possível abrir as fotos. A pasta "fotos" precisa ficar junto deste arquivo.'));
-  else if (!fs) ph.append(el('p', {class: 'mut'}, D.fotos.includes(slug(c.tec)) ? 'Carregando fotos…' : 'Sem fotos salvas para esta casa.'));
-  else {
-    const mine = fs.filter((p) => p.id === c.id).sort((a, b) => a.data < b.data ? 1 : -1);
-    for (const p of mine) {
-      if (!String(p.img).startsWith('data:image/')) continue;
-      const fig = el('figure');
-      const img = el('img', {src: p.img, alt: 'Foto do filtro da visita ' + p.wo, loading: 'lazy'});
-      img.addEventListener('click', () => fig.classList.toggle('big'));
-      const v = vs.get(p.wo);
-      fig.append(img, el('figcaption', null, dbr(p.data) + ' · ' + p.wo + (v ? ' · ' + D.tecs[v[2]] + (v[3] === 'w' ? ' · filtro limpo' : '') : '')));
-      ph.append(fig);
+  // every visit, grouped by month, newest first
+  k.push(el('h3', null, 'Histórico de visitas'));
+  const vs = (D.visitas[c.id] || []).slice().reverse();
+  const meses = [...new Set(vs.map((v) => v[0].slice(0, 7)))];
+  for (const m of meses) {
+    const st = c.m[m] || '';
+    const g = el('div', {class: 'mg'});
+    const hd = el('div', {class: 'mgh'});
+    const lab = st === 'washed' ? ['ok', '✓ Filtro limpo no mês'] : st === 'missed' ? ['bad', '✗ Limpeza perdida no mês'] : m === CUR ? ['', '… Mês em andamento'] : ['', 'Mês não conta'];
+    hd.append(el('b', null, mfull(m)), el('span', {class: 'pill ' + lab[0]}, lab[1]));
+    if (c.t[m]) hd.append(el('span', {class: 'mut small'}, 'Responsável: ' + c.t[m]));
+    const mv = vs.filter((v) => v[0].startsWith(m));
+    hd.append(el('span', {class: 'mut small'}, nf(mv.length) + (mv.length === 1 ? ' visita' : ' visitas')));
+    g.append(hd);
+    for (const v of mv) {
+      const row = el('div', {class: 'vr'});
+      const dt = new Date(v[0] + 'T12:00:00Z');
+      const res = {w: ['ok', 'Filtro limpo'], n: ['bad', 'Sem foto do filtro'], u: ['', 'Foto pouco clara'], x: ['', 'Sem fotos']}[v[3]];
+      const info = el('div');
+      info.append(el('b', null, SEM[dt.getUTCDay()] + ' ' + dbr(v[0])), document.createTextNode(' · ' + v[1] + ' · ' + D.tecs[v[2]]));
+      const sub = v[3] === 'n' ? 'Nenhuma das ' + nf(v[5]) + ' fotos mostra o filtro' : v[3] === 'x' ? 'Visita sem fotos' : nf(v[5]) + ' fotos na visita';
+      info.append(el('br'), el('span', {class: 'mut small'}, sub));
+      const ph = el('div', {class: 'vph'});
+      if (v[6] && !D.sem_fotos) {
+        const img = el('img', {src: 'fotos/' + v[1] + '.jpg', alt: 'Foto do filtro, visita ' + v[1], loading: 'lazy'});
+        img.addEventListener('click', () => row.classList.toggle('zoom'));
+        ph.append(img);
+      }
+      row.append(ph, info, el('span', {class: 'pill ' + res[0]}, res[1]));
+      g.append(row);
     }
-    if (!mine.length) ph.append(el('p', {class: 'mut'}, 'Sem fotos salvas para esta casa.'));
+    k.push(g);
   }
-  k.push(ph, el('p', {class: 'mut small'}, 'A foto mais parecida com um filtro em cada uma das 3 últimas visitas, e a da última visita com o filtro limpo. Clique para ampliar.'));
+  if (!vs.length) k.push(el('p', {class: 'mut'}, 'Sem visitas no período.'));
+  k.push(el('p', {class: 'mut small'}, D.sem_fotos ? 'Esta versão não inclui as fotos.' : 'A foto mostrada é a do filtro. Visitas sem foto do filtro não têm foto aqui (as outras fotos são da piscina ou do quintal). Clique na foto para ampliar.'));
 
   k.push(el('h3', null, 'Prazos de ' + S.prazo + ' dias'));
   const tp = el('table'); const hp = el('tr');
@@ -537,50 +593,30 @@ function desenhaCasa(id) {
   k.push(per.length ? twp : el('p', {class: 'mut'}, 'Sem prazos completos ainda.'));
 
   k.push(el('h3', null, 'Trocas de filtro nos últimos 2 anos'));
-  const trs = trocasBy.get(c.id) || [];
   if (trs.length) {
-    const tl = el('div', {class: 'tl'}); tl.append(el('div', {class: 'ax'}));
-    const end = new Date(D.hoje + 'T12:00:00Z'), start = new Date(end - 730 * 864e5);
-    for (const t of trs) {
-      const x = (new Date(t.data + 'T12:00:00Z') - start) / (end - start);
-      const d = el('span', {class: 'dot' + (t.desde != null && t.desde < 9 ? ' too' : '')}); d.style.left = 'calc(12px + ' + (x * 100) + '% - ' + (x * 24) + 'px)';
-      tl.append(d);
-    }
-    const l1 = el('span', {class: 'lab'}, mlabel(start.toISOString().slice(0,7))); l1.style.left = '12px';
-    const l2 = el('span', {class: 'lab'}, 'hoje'); l2.style.right = '12px';
-    tl.append(l1, l2);
-    k.push(tl);
+    const wrap = el('div', {class: 'tlbox'});
+    wrap.append(timeline(trs, true));
+    const ends = el('div', {class: 'tlends'});
+    ends.append(el('span', null, mlabel(new Date(new Date(D.hoje + 'T12:00:00Z') - 730 * 864e5).toISOString().slice(0, 7))), el('span', null, 'hoje'));
+    wrap.append(ends);
+    k.push(wrap);
     const tt = el('table'); const ht = el('tr');
-    ['Data', 'O que', 'Pedido', 'Foto do filtro', 'Meses desde a anterior'].forEach((h) => ht.append(el('th', null, h)));
+    const comPor = trs.some((t) => t.por);
+    ['Data', 'O que', 'Pedido'].concat(comPor ? ['Feita por'] : []).concat(['Foto do filtro', 'Meses desde a anterior']).forEach((h) => ht.append(el('th', null, h)));
     tt.append(el('thead')); tt.tHead.append(ht);
     const bt = el('tbody');
     for (const t of trs.slice().reverse()) {
+      const too = t.desde != null && t.desde < 9;
       const tr = el('tr');
-      tr.append(el('td', null, dbr(t.data)), el('td', null, tipo(t.tipo)), el('td', null, t.ordem), el('td', null, t.foto === 'yes' ? 'sim' : 'não'),
-        el('td', {class: t.desde != null && t.desde < 9 ? 'bad' : ''}, t.desde == null ? '—' : String(t.desde).replace('.', ',')));
+      tr.append(el('td', null, dbr(t.data)), el('td', null, tipo(t.tipo)), el('td', null, t.ordem));
+      if (comPor) tr.append(el('td', null, t.por || 'não informado no pedido'));
+      tr.append(el('td', null, t.foto === 'yes' ? 'sim' : 'não'),
+        el('td', {class: too ? 'bad' : ''}, t.desde == null ? '—' : String(t.desde).replace('.', ',') + (too ? ' (menos de 9)' : '')));
       bt.append(tr);
     }
     tt.append(bt);
     const twt = el('div', {class: 'tw'}); twt.append(tt); k.push(twt);
   } else k.push(el('p', {class: 'mut'}, 'Nenhuma troca faturada nos últimos 2 anos.'));
-
-  const det = el('details');
-  det.append(el('summary', null, 'Todas as visitas (com a nota de cada foto)'));
-  const tv = el('table'); const hv = el('tr');
-  ['Data', 'Ordem de serviço', 'Técnico', 'Filtro', 'Nota da foto'].forEach((h) => hv.append(el('th', null, h)));
-  tv.append(el('thead')); tv.tHead.append(hv);
-  const bv = el('tbody');
-  for (const v of (D.visitas[c.id] || []).slice().reverse()) {
-    const tr = el('tr');
-    const lab = {w: 'Limpo', n: 'Não limpo', u: 'Incerto', x: 'Sem fotos'}[v[3]];
-    tr.append(el('td', null, dbr(v[0])), el('td', null, v[1]), el('td', null, D.tecs[v[2]]), el('td', {class: v[3] === 'w' ? 'ok' : v[3] === 'n' ? 'bad' : ''}, lab),
-      el('td', null, v[4] == null ? '—' : String(v[4]).replace('.', ',')));
-    bv.append(tr);
-  }
-  tv.append(bv);
-  const twv = el('div', {class: 'tw'}); twv.append(tv);
-  det.append(twv, el('p', {class: 'mut small'}, 'A nota vai de 0 a 1 e mostra o quanto a foto parece um filtro limpo: ' + String(D.limiar.lavado).replace('.', ',') + ' ou mais conta como limpo.'));
-  k.push(det);
   box.replaceChildren(...k);
 }
 
