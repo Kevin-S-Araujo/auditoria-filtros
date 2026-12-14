@@ -233,8 +233,15 @@ function periodos(id) {
   if (c.has(id)) return c.get(id);
   const vs = (D.visitas[id] || []).map((v) => ({d: v[0], wo: v[1], t: D.tecs[v[2]], s: v[3]}));
   const out = [];
+  // the first month of the data is judged by the month rule; the 30-day clock starts at its
+  // last clean (or at its end, if it had visits and no clean)
+  const casa = casaById.get(id), m0 = MESES[0], fim0 = addDays(MESES[1] + '-01', -1);
+  if (casa && (casa.m[m0] === 'washed' || casa.m[m0] === 'missed'))
+    out.push({tipo: casa.m[m0] === 'washed' ? 'ok' : 'atraso', ini: m0 + '-01', fim: fim0, tec: casa.t[m0], mes: true});
+  const v0 = vs.filter((v) => v.d.startsWith(m0));
   if (vs.length) {
-    let anchor = vs[0].d, guard = 0;
+    const ult0 = v0.filter((v) => v.s === 'w').pop();
+    let anchor = v0.length ? (ult0 ? ult0.d : fim0) : vs[0].d, guard = 0;
     while (guard++ < 400) {
       const prazo = addDays(anchor, S.prazo);
       const limpas = vs.filter((v) => v.s === 'w' && v.d > anchor && v.d <= prazo);
@@ -301,7 +308,7 @@ function resumo() {
 function txt() {
   return S.regra === 'mes'
     ? {ver: 'Meses verificados', bom: 'Meses com filtro limpo', perd: 'Limpezas perdidas', pct: '% em dia', big: 'limpezas perdidas', regra: 'Por mês: cada casa precisa de pelo menos uma visita com o filtro limpo em cada mês do calendário. Um mês com visitas e nenhum filtro limpo conta como uma limpeza perdida.'}
-    : {ver: 'Períodos de ' + S.prazo + ' dias', bom: 'Limpos no prazo', perd: 'Limpezas perdidas', pct: '% em dia', big: 'limpezas perdidas', regra: 'A cada ' + S.prazo + ' dias: o prazo começa em cada filtro limpo. Se passarem ' + S.prazo + ' dias com visitas e nenhum filtro limpo, conta uma limpeza perdida e o prazo recomeça.'};
+    : {ver: 'Períodos de ' + S.prazo + ' dias', bom: 'Limpos no prazo', perd: 'Limpezas perdidas', pct: '% em dia', big: 'limpezas perdidas', regra: 'A cada ' + S.prazo + ' dias: o prazo começa em cada filtro limpo. Se passarem ' + S.prazo + ' dias com visitas e nenhum filtro limpo, conta uma limpeza perdida e o prazo recomeça. ' + mfull(MESES[0]).split(' ')[0].replace(/^./, (x) => x.toUpperCase()) + ', o primeiro mês dos dados, conta por mês, e o prazo começa na última limpeza desse mês.'};
 }
 
 function sortRows(rows, key, dir) {
@@ -585,7 +592,7 @@ function desenhaCasa(id) {
   for (const p of per.slice().reverse()) {
     const tr = el('tr');
     tr.append(el('td', null, dbr(p.ini)), el('td', null, dbr(p.fim)),
-      el('td', {class: p.tipo === 'ok' ? 'ok' : 'bad'}, p.tipo === 'ok' ? 'Limpo em ' + days(p.ini, p.fim) + ' dias' : 'Limpeza perdida'), el('td', null, p.tec || '—'));
+      el('td', {class: p.tipo === 'ok' ? 'ok' : 'bad'}, p.mes ? (p.tipo === 'ok' ? 'Filtro limpo no mês (' + mfull(p.ini.slice(0, 7)).split(' ')[0] + ', contado por mês)' : 'Limpeza perdida no mês (' + mfull(p.ini.slice(0, 7)).split(' ')[0] + ', contado por mês)') : p.tipo === 'ok' ? 'Limpo em ' + days(p.ini, p.fim) + ' dias' : 'Limpeza perdida'), el('td', null, p.tec || '—'));
     bp.append(tr);
   }
   tp.append(bp);
@@ -639,7 +646,7 @@ function como() {
   const p = (t) => n.append(el('p', null, t));
   p('Cada visita é marcada como "filtro limpo" quando pelo menos uma das fotos tem nota ' + String(D.limiar.lavado).replace('.', ',') + ' ou mais na verificação automática das fotos.');
   p('Por mês: cada casa, em cada mês do calendário, conta como "filtro limpo" se pelo menos uma visita do mês teve o filtro limpo, e como "limpeza perdida" se houve visitas com fotos e nenhuma mostrou o filtro limpo. Meses sem visita ou sem fotos não contam. O mês atual não conta até terminar. Na regra de 30 dias, cada prazo conta no mês em que termina, por isso o mês atual já mostra os prazos que terminaram até hoje.');
-  p('A cada ' + S.prazo + ' dias: o prazo começa em cada filtro limpo. Se o filtro aparece limpo dentro do prazo, conta um "limpo no prazo" (várias limpezas no mesmo prazo contam uma vez) e o prazo recomeça na última delas. Se o prazo passa com visitas e nenhum filtro limpo, conta uma limpeza perdida e um novo prazo começa no fim do anterior. O primeiro prazo de cada casa começa na primeira visita que aparece nos dados.');
+  p('A cada ' + S.prazo + ' dias: o prazo começa em cada filtro limpo. Se o filtro aparece limpo dentro do prazo, conta um "limpo no prazo" (várias limpezas no mesmo prazo contam uma vez) e o prazo recomeça na última delas. Se o prazo passa com visitas e nenhum filtro limpo, conta uma limpeza perdida e um novo prazo começa no fim do anterior. Como os dados começam em ' + mfull(MESES[0]) + ', esse primeiro mês conta por mês (teve ou não um filtro limpo), e o prazo de ' + S.prazo + ' dias começa na última limpeza desse mês; se ele teve visitas e nenhuma limpeza, o prazo começa no fim do mês. Casas que entraram na rota depois começam o prazo na primeira visita.');
   p('Quem responde por cada mês ou prazo: se só um técnico visitou, é ele. Se mais de um visitou, é o mais recente, desde que tenha feito as 2 últimas visitas; senão, é o técnico com mais visitas (no empate, o mais recente).');
   p('"Casas com pelo menos N meses verificados" esconde casas com poucos meses de dados, como casas novas na rota.');
 }
