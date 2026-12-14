@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Auditoria de limpeza de filtros</title>
+<style>
+:root{--bg:#fafaf8;--panel:#fff;--fg:#1f1f1d;--mut:#6b6a66;--line:#e4e2dc;--ok:#2f7d32;--okbg:#e3f1e2;--bad:#b3261e;--badbg:#f9e1df;--acc:#2f5fb3;--accbg:#e6eefb;--bar:#c9473f;--barok:#9fcf9c}
+@media (prefers-color-scheme:dark){:root{--bg:#171716;--panel:#1f1f1e;--fg:#ececea;--mut:#a3a29d;--line:#34332f;--ok:#7fcf83;--okbg:#1f3321;--bad:#f2928a;--badbg:#3d201e;--acc:#8fb3f0;--accbg:#1e2a40;--bar:#e06a61;--barok:#4f8a4f}}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:24px;font-weight:600;margin:0}
+h2{font-size:17px;font-weight:600;margin:28px 0 10px}
+h3{font-size:15px;font-weight:600;margin:20px 0 8px}
+.mut{color:var(--mut)}
+.small{font-size:12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:16px 0}
+.bar label{display:inline-flex;gap:6px;align-items:center;font-size:13px}
+select,input,button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 8px}
+input[type=number]{width:64px}
+input[type=search]{min-width:220px}
+button{cursor:pointer}
+button:hover{border-color:var(--mut)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:none;border-radius:0;padding:6px 12px}
+.seg button[aria-pressed=true]{background:var(--accbg);color:var(--acc);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;text-align:left}
+.card:hover{border-color:var(--mut)}
+.card.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.card .n{font-size:14px;font-weight:600}
+.card .big{font-size:28px;font-weight:600;line-height:1.1;margin:6px 0 0}
+.card .lbl{font-size:12px;color:var(--mut)}
+.bars{display:flex;gap:4px;align-items:flex-end;height:42px;margin-top:10px}
+.bars .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+.bars .b{background:var(--bar);border-radius:2px 2px 0 0;min-height:0}
+.bars .g{background:var(--barok);border-radius:0}
+.bars .ml{font-size:10px;color:var(--mut);text-align:center;margin-top:2px}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel)}
+th.s{cursor:pointer;user-select:none}
+th.s:hover{color:var(--fg)}
+td{padding:6px 10px;border-bottom:1px solid var(--line)}
+td.r,th.r{text-align:right}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--accbg)}
+tr.tot td{font-weight:600;border-top:2px solid var(--line)}
+td.c{text-align:center;width:44px;font-size:12px}
+.ok{background:var(--okbg);color:var(--ok)}
+.bad{background:var(--badbg);color:var(--bad)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:28px 0 12px}
+.tabs button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 14px;color:var(--mut)}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--fg);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mut);margin:6px 0 10px}
+.legend i{display:inline-block;width:20px;text-align:center;border-radius:3px;font-style:normal;margin-right:4px}
+.tools{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.fact b{display:block;font-size:20px}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}
+.strip div{border-radius:8px;padding:6px 8px;font-size:12px;background:var(--panel);border:1px solid var(--line)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.photos figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.photos img{width:100%;display:block;cursor:zoom-in}
+.photos figure.big{grid-column:1/-1}
+.photos figure.big img{max-width:520px;margin:0 auto;cursor:zoom-out}
+.photos figcaption{padding:6px 8px;font-size:12px}
+.tl{position:relative;height:46px;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:6px 0}
+.tl .ax{position:absolute;left:12px;right:12px;top:18px;border-top:1px solid var(--line)}
+.tl .dot{position:absolute;top:12px;width:12px;height:12px;border-radius:50%;background:var(--acc);margin-left:-6px;border:2px solid var(--panel)}
+.tl .dot.too{background:var(--bad)}
+.tl .lab{position:absolute;top:28px;font-size:10px;color:var(--mut)}
+.mini{display:block;position:relative;height:18px;min-width:180px}
+.mini .ax{position:absolute;left:0;right:0;top:8px;border-top:1px solid var(--line)}
+.mini .dot{position:absolute;top:3px;width:10px;height:10px;border-radius:50%;background:var(--acc);margin-left:-5px}
+.mini .dot.too{background:var(--bad)}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+details summary{cursor:pointer;color:var(--mut);font-size:13px;margin:6px 0}
+@media print{.bar,.tabs,.tools,#back{display:none}.wrap{max-width:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Auditoria de limpeza de filtros</h1>
+  <p class="mut small" id="gerado"></p>
+
+  <div class="bar" id="controles">
+    <span class="seg" role="group" aria-label="Regra">
+      <button id="r-mes" aria-pressed="true">Por mês</button>
+      <button id="r-30" aria-pressed="false">A cada 30 dias</button>
+    </span>
+    <label id="prazo-l" hidden>Prazo <input type="number" id="prazo" min="7" max="90" step="1" value="30"> dias</label>
+    <label>De <select id="de"></select></label>
+    <label>até <select id="ate"></select></label>
+    <label>Técnico <select id="tec"></select></label>
+    <label>Cliente <select id="cli"></select></label>
+    <label>Casas com pelo menos <input type="number" id="minm" min="0" max="12" step="1" value="0"> meses verificados</label>
+    <label><input type="checkbox" id="inat"> Mostrar técnicos inativos</label>
+    <input type="search" id="busca" placeholder="Buscar endereço ou ID" aria-label="Buscar endereço ou ID">
+  </div>
+  <p class="mut small" id="regra-txt"></p>
+
+  <section id="vista-lista">
+    <h2>Resumo por técnico</h2>
+    <div class="cards" id="cards"></div>
+
+    <div class="tools">
+      <button id="copiar">Copiar tabela</button>
+      <button id="csv">Baixar CSV</button>
+      <span class="mut small" id="copiado"></span>
+    </div>
+    <div class="tw"><table id="resumo"><thead></thead><tbody></tbody></table></div>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="casas" aria-selected="true">Casas</button>
+      <button role="tab" data-tab="trocas" aria-selected="false">Trocas de filtro</button>
+    </div>
+
+    <div id="tab-casas">
+      <div class="tools">
+        <label class="small">Mostrar <select id="mostrar">
+          <option value="">Todas as casas</option>
+          <option value="perdas">Só casas com limpeza perdida</option>
+          <option value="ok">Só casas sem limpeza perdida</option>
+        </select></label>
+        <span class="mut small">Clique numa casa para ver as visitas e as fotos do filtro.</span>
+      </div>
+      <div class="legend">
+        <span><i class="ok">✓</i>Filtro limpo no mês</span>
+        <span><i class="bad">✗</i>Limpeza perdida</span>
+        <span><i>·</i>Sem visita, ou mês que não conta</span>
+        <span><i>…</i>Mês em andamento</span>
+      </div>
+      <div class="tw"><table id="casas"><thead></thead><tbody></tbody></table></div>
+      <div class="tools"><span class="mut small" id="casas-n"></span><button id="mais" hidden>Mostrar mais 150</button></div>
+    </div>
+
+    <div id="tab-trocas" hidden>
+      <div class="tools">
+        <label class="small">Mostrar <select id="tmostrar">
+          <option value="freq">Trocadas com frequência demais (duas trocas com menos de 9 meses)</option>
+          <option value="todas">Todas as casas com troca</option>
+          <option value="sem">Sem troca há 13 meses ou mais</option>
+        </select></label>
+        <span class="mut small">Cada ponto é uma troca de filtro ou cartucho faturada nos últimos 2 anos. Vermelho: menos de 9 meses depois da anterior.</span>
+      </div>
+      <div class="tw"><table id="trocas"><thead></thead><tbody></tbody></table></div>
+      <div class="tools"><span class="mut small" id="trocas-n"></span><button id="tmais" hidden>Mostrar mais 100</button></div>
+    </div>
+
+    <details>
+      <summary>Como os números são calculados</summary>
+      <div class="note" id="como"></div>
+    </details>
+  </section>
+
+  <section id="vista-casa" hidden>
+    <p><button id="back">← Voltar</button></p>
+    <div id="casa"></div>
+  </section>
+</div>
+
+<script src="dados.js"></script>
+<script>
+(function(){
+const D = window.FA_DATA;
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs, text) => { const e = document.createElement(tag); for (const k in (attrs||{})) if (attrs[k] != null) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+const nf = (n) => Number(n).toLocaleString('pt-BR');
+const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const mlabel = (k) => MES[+k.slice(5,7)-1] + '/' + k.slice(2,4);
+const mfull = (k) => ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][+k.slice(5,7)-1] + ' de ' + k.slice(0,4);
+const dbr = (iso) => iso ? iso.slice(8,10) + '/' + iso.slice(5,7) + '/' + iso.slice(2,4) : '—';
+const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); };
+const days = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5);
+const slug = (s) => String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+const ATIVOS = new Set(D.ativos);
+const TIPO = {cartridge: 'Cartucho', filter: 'Filtro', unit: 'Filtro completo', 'cartridge/filter': 'Cartucho/filtro'};
+const tipo = (t) => TIPO[t] || t;
+const CUR = D.hoje.slice(0,7);
+const MESES = D.meses;
+const FECHADOS = MESES.filter((k) => k !== CUR);
+const S = {regra: 'mes', prazo: 30, de: FECHADOS[0], ate: CUR, tec: '', cli: '', minm: 0, inat: false, q: '',
+  sk: 'perd', sd: -1, csk: 'perd', csd: -1, tsk: 'menor', tsd: 1, mostrar: '', tmostrar: 'freq', lim: 150, tlim: 100, tab: 'casas'};
+const casaById = new Map(D.casas.map((c) => [c.id, c]));
+const trocasBy = new Map();
+for (const t of D.trocas) { if (!trocasBy.has(t.id)) trocasBy.set(t.id, []); trocasBy.get(t.id).push(t); }
+for (const v of trocasBy.values()) v.sort((a,b) => a.data < b.data ? -1 : 1);
+
+$('gerado').textContent = 'Atualizado em ' + D.gerado + '. Dados de ' + mfull(MESES[0]) + ' até hoje.';
+
+function donoMes(ts) {
+  if (new Set(ts).size === 1) return ts[ts.length-1];
+  if (ts.length >= 2 && ts[ts.length-1] === ts[ts.length-2]) return ts[ts.length-1];
+  const cnt = {}; for (const t of ts) cnt[t] = (cnt[t]||0) + 1;
+  const top = Math.max(...Object.values(cnt));
+  for (let i = ts.length-1; i >= 0; i--) if (cnt[ts[i]] === top) return ts[i];
+}
+
+let perCache = {};
+function periodos(id) {
+  const key = S.prazo;
+  if (!perCache[key]) perCache[key] = new Map();
+  const c = perCache[key];
+  if (c.has(id)) return c.get(id);
+  const vs = (D.visitas[id] || []).map((v) => ({d: v[0], wo: v[1], t: D.tecs[v[2]], s: v[3]}));
+  const out = [];
+  if (vs.length) {
+    let anchor = vs[0].d, guard = 0;
+    while (guard++ < 400) {
+      const prazo = addDays(anchor, S.prazo);
+      const limpas = vs.filter((v) => v.s === 'w' && v.d > anchor && v.d <= prazo);
+      const prox = limpas[limpas.length - 1];
+      if (prox && (prazo <= D.hoje || limpas.length)) { out.push({tipo: 'ok', ini: anchor, fim: prox.d, tec: prox.t}); anchor = prox.d; continue; }
+      if (prazo > D.hoje) break;
+      const win = vs.filter((v) => v.d > anchor && v.d <= prazo);
+      const conta = win.length && !win.some((v) => v.s === 'u') && win.some((v) => v.s === 'n');
+      if (conta) out.push({tipo: 'atraso', ini: anchor, fim: prazo, tec: donoMes(win.map((v) => v.t)), n: win.length});
+      anchor = prazo;
+    }
+  }
+  c.set(id, out);
+  return out;
+}
+
+function noPeriodo(k) { return k >= S.de && k <= S.ate; }
+function mesesVerificados(c) { return FECHADOS.filter((k) => c.m[k] === 'washed' || c.m[k] === 'missed').length; }
+function casaPassa(c) {
+  if (S.cli && c.cliente !== S.cli) return false;
+  if (S.minm && mesesVerificados(c) < S.minm) return false;
+  if (S.q) { const q = S.q.toLowerCase(); if (!(c.end + ' ' + c.id).toLowerCase().includes(q)) return false; }
+  return true;
+}
+function tecVisivel(t) { return t && (S.inat || ATIVOS.has(t)); }
+
+function itensCasa(c) {
+  const out = [];
+  if (S.regra === 'mes') {
+    for (const k of MESES) {
+      if (!noPeriodo(k) || k === CUR) continue;
+      const st = c.m[k], t = c.t[k];
+      if (st === 'washed') out.push({tec: t, bom: 1, mes: k});
+      else if (st === 'missed') out.push({tec: t, bom: 0, mes: k});
+    }
+  } else {
+    for (const p of periodos(c.id)) {
+      const k = p.fim.slice(0,7);
+      if (!noPeriodo(k)) continue;
+      out.push({tec: p.tec, bom: p.tipo === 'ok' ? 1 : 0, mes: k, p});
+    }
+  }
+  return out;
+}
+
+function resumo() {
+  const by = new Map();
+  for (const c of D.casas) {
+    if (!casaPassa(c)) continue;
+    for (const it of itensCasa(c)) {
+      if (!tecVisivel(it.tec)) continue;
+      if (S.tec && it.tec !== S.tec) continue;
+      if (!by.has(it.tec)) by.set(it.tec, {tec: it.tec, casas: new Set(), bom: 0, perd: 0, mes: {}});
+      const r = by.get(it.tec);
+      r.casas.add(c.id);
+      if (it.bom) r.bom++; else r.perd++;
+      r.mes[it.mes] = r.mes[it.mes] || {bom: 0, perd: 0};
+      r.mes[it.mes][it.bom ? 'bom' : 'perd']++;
+    }
+  }
+  return [...by.values()].map((r) => ({...r, nc: r.casas.size, ver: r.bom + r.perd, pct: r.bom + r.perd ? Math.round(100 * r.bom / (r.bom + r.perd)) : 0, ativo: ATIVOS.has(r.tec)}));
+}
+
+function txt() {
+  return S.regra === 'mes'
+    ? {ver: 'Meses verificados', bom: 'Meses com filtro limpo', perd: 'Limpezas perdidas', pct: '% em dia', big: 'limpezas perdidas', regra: 'Por mês: cada casa precisa de pelo menos uma visita com o filtro limpo em cada mês do calendário. Um mês com visitas e nenhum filtro limpo conta como uma limpeza perdida.'}
+    : {ver: 'Períodos de ' + S.prazo + ' dias', bom: 'Limpos no prazo', perd: 'Limpezas perdidas', pct: '% em dia', big: 'limpezas perdidas', regra: 'A cada ' + S.prazo + ' dias: o prazo começa em cada filtro limpo. Se passarem ' + S.prazo + ' dias com visitas e nenhum filtro limpo, conta uma limpeza perdida e o prazo recomeça.'};
+}
+
+function sortRows(rows, key, dir) {
+  return rows.slice().sort((a, b) => {
+    const x = a[key], y = b[key];
+    if (typeof x === 'string' || typeof y === 'string') return String(x ?? '').localeCompare(String(y ?? ''), 'pt-BR') * dir;
+    return ((x ?? -Infinity) - (y ?? -Infinity)) * dir;
+  });
+}
+
+function head(table, cols, sk, sd, onSort) {
+  const tr = el('tr');
+  for (const c of cols) {
+    const th = el('th', {class: (c.r ? 'r ' : '') + (c.k ? 's' : ''), title: c.k ? 'Clique para ordenar' : null}, c.h + (c.k && c.k === sk ? (sd > 0 ? ' ↑' : ' ↓') : ''));
+    if (c.k) th.addEventListener('click', () => onSort(c.k));
+    tr.append(th);
+  }
+  table.tHead.replaceChildren(tr);
+}
+
+function desenhaResumo() {
+  const T = txt();
+  $('regra-txt').textContent = T.regra;
+  const rows = resumo();
+  const cs = $('cards'); cs.replaceChildren();
+  const meses = MESES.filter((k) => noPeriodo(k) && !(S.regra === 'mes' && k === CUR));
+  const maxv = Math.max(1, ...rows.flatMap((r) => meses.map((k) => (r.mes[k] ? r.mes[k].bom + r.mes[k].perd : 0))));
+  for (const r of sortRows(rows, S.sk, S.sd)) {
+    const b = el('button', {class: 'card' + (S.tec === r.tec ? ' sel' : ''), title: 'Mostrar só ' + r.tec});
+    b.append(el('div', {class: 'n'}, r.tec + (r.ativo ? '' : ' (inativo)')));
+    b.append(el('div', {class: 'big'}, nf(r.perd)));
+    b.append(el('div', {class: 'lbl'}, T.big + ' · ' + r.pct + '% em dia · ' + nf(r.nc) + ' casas'));
+    const bars = el('div', {class: 'bars'});
+    for (const k of meses) {
+      const m = r.mes[k] || {bom: 0, perd: 0};
+      const col = el('div', {class: 'col', title: mlabel(k) + ': ' + m.perd + ' perdidas, ' + m.bom + ' em dia'});
+      const pb = el('div', {class: 'b'}); pb.style.height = (100 * m.perd / maxv) + '%';
+      const gb = el('div', {class: 'g'}); gb.style.height = (100 * m.bom / maxv) + '%';
+      const inner = el('div'); inner.style.cssText = 'display:flex;flex-direction:column;justify-content:flex-end;height:30px';
+      inner.append(pb, gb);
+      col.append(inner, el('div', {class: 'ml'}, MES[+k.slice(5,7)-1]));
+      bars.append(col);
+    }
+    b.append(bars);
+    b.addEventListener('click', () => { S.tec = S.tec === r.tec ? '' : r.tec; $('tec').value = S.tec; S.lim = 150; tudo(); });
+    cs.append(b);
+  }
+  if (!rows.length) cs.append(el('p', {class: 'mut'}, 'Nenhum técnico com dados nesses filtros.'));
+
+  const cols = [{h: 'Técnico', k: 'tec'}, {h: 'Casas', k: 'nc', r: 1}, {h: T.ver, k: 'ver', r: 1}, {h: T.bom, k: 'bom', r: 1}, {h: T.perd, k: 'perd', r: 1}, {h: T.pct, k: 'pct', r: 1}];
+  const t = $('resumo');
+  head(t, cols, S.sk, S.sd, (k) => { if (S.sk === k) S.sd = -S.sd; else { S.sk = k; S.sd = k === 'tec' ? 1 : -1; } desenhaResumo(); });
+  const tb = el('tbody');
+  const sorted = sortRows(rows, S.sk, S.sd);
+  for (const r of sorted) {
+    const tr = el('tr', {class: 'click'});
+    tr.append(el('td', null, r.tec + (r.ativo ? '' : ' (inativo)')), el('td', {class: 'r'}, nf(r.nc)), el('td', {class: 'r'}, nf(r.ver)),
+      el('td', {class: 'r'}, nf(r.bom)), el('td', {class: 'r'}, nf(r.perd)), el('td', {class: 'r'}, r.pct + '%'));
+    tr.addEventListener('click', () => { S.tec = S.tec === r.tec ? '' : r.tec; $('tec').value = S.tec; S.lim = 150; tudo(); });
+    tb.append(tr);
+  }
+  if (sorted.length > 1) {
+    const s = (k) => sorted.reduce((a, r) => a + r[k], 0);
+    const ver = s('ver'), bom = s('bom');
+    const tr = el('tr', {class: 'tot'});
+    tr.append(el('td', null, 'Total'), el('td', {class: 'r'}, ''), el('td', {class: 'r'}, nf(ver)), el('td', {class: 'r'}, nf(bom)), el('td', {class: 'r'}, nf(s('perd'))), el('td', {class: 'r'}, ver ? Math.round(100 * bom / ver) + '%' : '—'));
+    tb.append(tr);
+  }
+  t.tBodies[0].replaceWith(tb);
+  window.__resumo = {cols, rows: sorted};
+}
+
+function tabela() {
+  const {cols, rows} = window.__resumo;
+  const lines = [cols.map((c) => c.h).join('\t')];
+  for (const r of rows) lines.push([r.tec, r.nc, r.ver, r.bom, r.perd, r.pct + '%'].join('\t'));
+  return lines;
+}
+$('copiar').addEventListener('click', async () => {
+  const txt = tabela().join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copiado').textContent = 'Tabela copiada. Cole numa planilha.'; }
+  catch (e) { $('copiado').textContent = 'Não foi possível copiar neste navegador. Use Baixar CSV.'; }
+});
+$('csv').addEventListener('click', () => {
+  const csv = tabela().map((l) => l.split('\t').map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const a = el('a', {href: URL.createObjectURL(new Blob(['﻿' + csv], {type: 'text/csv'})), download: 'resumo_tecnicos_' + S.de + '_a_' + S.ate + '.csv'});
+  document.body.append(a); a.click(); a.remove();
+});
+
+function casasVisiveis() {
+  const out = [];
+  for (const c of D.casas) {
+    if (!casaPassa(c)) continue;
+    const its = itensCasa(c).filter((it) => !S.tec || it.tec === S.tec);
+    if (S.tec && !its.length && c.tec !== S.tec) continue;
+    const perd = its.filter((it) => !it.bom).length;
+    if (S.mostrar === 'perdas' && !perd) continue;
+    if (S.mostrar === 'ok' && perd) continue;
+    out.push({c, end: c.end, cli: c.cliente, tec: c.tec, perd, ult: c.ult || '', ver: mesesVerificados(c)});
+  }
+  return out;
+}
+
+function desenhaCasas() {
+  const T = txt();
+  const meses = MESES.filter((k) => noPeriodo(k) || k === CUR);
+  const cols = [{h: 'Endereço', k: 'end'}, {h: 'Cliente', k: 'cli'}, {h: 'Técnico atual', k: 'tec'}]
+    .concat(meses.map((k) => ({h: mlabel(k) + (k === CUR ? ' (até hoje)' : '')})))
+    .concat([{h: T.perd, k: 'perd', r: 1}, {h: 'Último filtro limpo', k: 'ult'}]);
+  const t = $('casas');
+  head(t, cols, S.csk, S.csd, (k) => { if (S.csk === k) S.csd = -S.csd; else { S.csk = k; S.csd = (k === 'perd' || k === 'ult') ? -1 : 1; } desenhaCasas(); });
+  const rows = sortRows(casasVisiveis(), S.csk, S.csd);
+  const tb = el('tbody');
+  for (const r of rows.slice(0, S.lim)) {
+    const c = r.c;
+    const tr = el('tr', {class: 'click', tabindex: '0'});
+    tr.append(el('td', null, c.end), el('td', null, c.cliente), el('td', null, c.tec));
+    for (const k of meses) {
+      const st = c.m[k];
+      const cls = st === 'washed' ? 'c ok' : st === 'missed' ? 'c bad' : 'c';
+      const sym = st === 'washed' ? '✓' : st === 'missed' ? '✗' : (k === CUR ? '…' : '·');
+      tr.append(el('td', {class: cls, title: (c.t[k] ? c.t[k] : '')}, sym));
+    }
+    tr.append(el('td', {class: 'r'}, nf(r.perd)), el('td', null, dbr(c.ult)));
+    tr.addEventListener('click', () => abreCasa(c.id));
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') abreCasa(c.id); });
+    tb.append(tr);
+  }
+  t.tBodies[0].replaceWith(tb);
+  $('casas-n').textContent = 'Mostrando ' + nf(Math.min(S.lim, rows.length)) + ' de ' + nf(rows.length) + ' casas.' + (S.regra === '30' ? ' As colunas dos meses mostram o mês do calendário; a coluna de limpezas perdidas segue a regra de ' + S.prazo + ' dias.' : '');
+  $('mais').hidden = rows.length <= S.lim;
+}
+
+function miniTimeline(trs, width) {
+  const box = el('span', {class: 'mini'}); box.style.width = width + 'px';
+  box.append(el('span', {class: 'ax'}));
+  const end = new Date(D.hoje + 'T12:00:00Z'), start = new Date(end - 730 * 864e5);
+  for (const t of trs) {
+    const x = (new Date(t.data + 'T12:00:00Z') - start) / (end - start);
+    const d = el('span', {class: 'dot' + (t.desde != null && t.desde < 9 ? ' too' : ''), title: dbr(t.data) + ' · ' + tipo(t.tipo) + ' · ' + t.ordem});
+    d.style.left = (Math.max(0, Math.min(1, x)) * 100) + '%';
+    box.append(d);
+  }
+  return box;
+}
+
+function desenhaTrocas() {
+  const cols = [{h: 'Endereço', k: 'end'}, {h: 'Técnico atual', k: 'tec'}, {h: 'Trocas em 2 anos', k: 'n', r: 1}, {h: 'Menor intervalo (meses)', k: 'menor', r: 1}, {h: 'Última troca', k: 'ult'}, {h: 'Últimos 2 anos'}];
+  const t = $('trocas');
+  head(t, cols, S.tsk, S.tsd, (k) => { if (S.tsk === k) S.tsd = -S.tsd; else { S.tsk = k; S.tsd = k === 'n' || k === 'ult' ? -1 : 1; } desenhaTrocas(); });
+  let rows = D.casas.filter((c) => casaPassa(c) && (!S.tec || c.tec === S.tec));
+  if (S.tmostrar === 'freq') rows = rows.filter((c) => c.flag === 'Too often');
+  else if (S.tmostrar === 'todas') rows = rows.filter((c) => c.trocas > 0);
+  else rows = rows.filter((c) => c.flag === 'None in 13 months');
+  rows = sortRows(rows.map((c) => ({c, end: c.end, tec: c.tec, n: c.trocas, menor: c.menor, ult: c.ult_troca || ''})), S.tsk, S.tsd);
+  const tb = el('tbody');
+  for (const r of rows.slice(0, S.tlim)) {
+    const tr = el('tr', {class: 'click'});
+    tr.append(el('td', null, r.end), el('td', null, r.tec), el('td', {class: 'r'}, nf(r.n)), el('td', {class: 'r'}, r.menor == null ? '—' : String(r.menor).replace('.', ',')), el('td', null, dbr(r.ult)));
+    const td = el('td'); td.append(miniTimeline(trocasBy.get(r.c.id) || [], 220)); tr.append(td);
+    tr.addEventListener('click', () => abreCasa(r.c.id));
+    tb.append(tr);
+  }
+  t.tBodies[0].replaceWith(tb);
+  $('trocas-n').textContent = 'Mostrando ' + nf(Math.min(S.tlim, rows.length)) + ' de ' + nf(rows.length) + ' casas.';
+  $('tmais').hidden = rows.length <= S.tlim;
+}
+
+window.FA_FOTOS = window.FA_FOTOS || {};
+window.FA_FOTOS_ADD = (s, rows) => { window.FA_FOTOS[s] = rows; if (S.casa) desenhaCasa(S.casa); };
+function carregaFotos(tec) {
+  if (D.sem_fotos) return;
+  const s = slug(tec);
+  if (window.FA_FOTOS[s] || !D.fotos.includes(s) || document.querySelector('script[data-fotos="' + s + '"]')) return;
+  const sc = el('script', {src: 'fotos/' + s + '.js', 'data-fotos': s});
+  sc.onerror = () => { window.FA_FOTOS[s] = 'erro'; if (S.casa) desenhaCasa(S.casa); };
+  document.body.append(sc);
+}
+
+function abreCasa(id) {
+  S.casa = id; S.scroll = window.scrollY;
+  $('vista-lista').hidden = true; $('vista-casa').hidden = false;
+  history.replaceState(null, '', '#casa=' + encodeURIComponent(id));
+  desenhaCasa(id); window.scrollTo(0, 0);
+}
+function fechaCasa() {
+  S.casa = null; $('vista-casa').hidden = true; $('vista-lista').hidden = false;
+  history.replaceState(null, '', location.pathname + location.search);
+  window.scrollTo(0, S.scroll || 0);
+}
+$('back').addEventListener('click', fechaCasa);
+
+function desenhaCasa(id) {
+  const c = casaById.get(id), box = $('casa');
+  if (!c) { box.replaceChildren(el('p', null, 'Casa não encontrada.')); return; }
+  carregaFotos(c.tec);
+  const k = [];
+  k.push(el('h2', null, c.end));
+  k.push(el('p', {class: 'mut'}, c.id + ' · ' + c.cliente + ' · Técnico atual: ' + c.tec));
+  const per = periodos(c.id);
+  const fecha = FECHADOS.filter((m) => c.m[m] === 'washed' || c.m[m] === 'missed');
+  const facts = el('div', {class: 'facts'});
+  const f = (l, v) => { const d = el('div', {class: 'fact'}); d.append(el('span', {class: 'mut small'}, l), el('b', null, v)); return d; };
+  facts.append(
+    f('Meses com filtro limpo', nf(fecha.filter((m) => c.m[m] === 'washed').length) + ' de ' + nf(fecha.length)),
+    f('Limpezas perdidas (' + S.prazo + ' dias)', nf(per.filter((p) => p.tipo === 'atraso').length)),
+    f('Último filtro limpo', dbr(c.ult)),
+    f('Trocas de filtro em 2 anos', nf(c.trocas)));
+  k.push(facts);
+
+  k.push(el('h3', null, 'Mês a mês'));
+  const strip = el('div', {class: 'strip'});
+  for (const m of MESES) {
+    const st = c.m[m];
+    const d = el('div', {class: st === 'washed' ? 'ok' : st === 'missed' ? 'bad' : ''});
+    d.append(el('b', null, mlabel(m)), el('br'), document.createTextNode(st === 'washed' ? 'Filtro limpo' : st === 'missed' ? 'Limpeza perdida' : m === CUR ? 'Em andamento' : (c.t[m] ? 'Não conta' : 'Sem visita')));
+    if (c.t[m]) { d.append(el('br')); d.append(el('span', {class: 'small'}, c.t[m])); }
+    strip.append(d);
+  }
+  k.push(strip);
+
+  k.push(el('h3', null, 'Fotos do filtro'));
+  const fs = window.FA_FOTOS[slug(c.tec)];
+  const ph = el('div', {class: 'photos'});
+  const vs = new Map((D.visitas[c.id] || []).map((v) => [v[1], v]));
+  if (D.sem_fotos) ph.append(el('p', {class: 'mut'}, 'Esta versão não inclui as fotos.'));
+  else if (fs === 'erro') ph.append(el('p', {class: 'mut'}, 'Não foi possível abrir as fotos. A pasta "fotos" precisa ficar junto deste arquivo.'));
+  else if (!fs) ph.append(el('p', {class: 'mut'}, D.fotos.includes(slug(c.tec)) ? 'Carregando fotos…' : 'Sem fotos salvas para esta casa.'));
+  else {
+    const mine = fs.filter((p) => p.id === c.id).sort((a, b) => a.data < b.data ? 1 : -1);
+    for (const p of mine) {
+      if (!String(p.img).startsWith('data:image/')) continue;
+      const fig = el('figure');
+      const img = el('img', {src: p.img, alt: 'Foto do filtro da visita ' + p.wo, loading: 'lazy'});
+      img.addEventListener('click', () => fig.classList.toggle('big'));
+      const v = vs.get(p.wo);
+      fig.append(img, el('figcaption', null, dbr(p.data) + ' · ' + p.wo + (v ? ' · ' + D.tecs[v[2]] + (v[3] === 'w' ? ' · filtro limpo' : '') : '')));
+      ph.append(fig);
+    }
+    if (!mine.length) ph.append(el('p', {class: 'mut'}, 'Sem fotos salvas para esta casa.'));
+  }
+  k.push(ph, el('p', {class: 'mut small'}, 'A foto mais parecida com um filtro em cada uma das 3 últimas visitas, e a da última visita com o filtro limpo. Clique para ampliar.'));
+
+  k.push(el('h3', null, 'Prazos de ' + S.prazo + ' dias'));
+  const tp = el('table'); const hp = el('tr');
+  ['Início', 'Fim', 'Resultado', 'Técnico'].forEach((h) => hp.append(el('th', null, h)));
+  tp.append(el('thead')); tp.tHead.append(hp);
+  const bp = el('tbody');
+  for (const p of per.slice().reverse()) {
+    const tr = el('tr');
+    tr.append(el('td', null, dbr(p.ini)), el('td', null, dbr(p.fim)),
+      el('td', {class: p.tipo === 'ok' ? 'ok' : 'bad'}, p.tipo === 'ok' ? 'Limpo em ' + days(p.ini, p.fim) + ' dias' : 'Limpeza perdida'), el('td', null, p.tec || '—'));
+    bp.append(tr);
+  }
+  tp.append(bp);
+  const twp = el('div', {class: 'tw'}); twp.append(tp);
+  k.push(per.length ? twp : el('p', {class: 'mut'}, 'Sem prazos completos ainda.'));
+
+  k.push(el('h3', null, 'Trocas de filtro nos últimos 2 anos'));
+  const trs = trocasBy.get(c.id) || [];
+  if (trs.length) {
+    const tl = el('div', {class: 'tl'}); tl.append(el('div', {class: 'ax'}));
+    const end = new Date(D.hoje + 'T12:00:00Z'), start = new Date(end - 730 * 864e5);
+    for (const t of trs) {
+      const x = (new Date(t.data + 'T12:00:00Z') - start) / (end - start);
+      const d = el('span', {class: 'dot' + (t.desde != null && t.desde < 9 ? ' too' : '')}); d.style.left = 'calc(12px + ' + (x * 100) + '% - ' + (x * 24) + 'px)';
+      tl.append(d);
+    }
+    const l1 = el('span', {class: 'lab'}, mlabel(start.toISOString().slice(0,7))); l1.style.left = '12px';
+    const l2 = el('span', {class: 'lab'}, 'hoje'); l2.style.right = '12px';
+    tl.append(l1, l2);
+    k.push(tl);
+    const tt = el('table'); const ht = el('tr');
+    ['Data', 'O que', 'Pedido', 'Foto do filtro', 'Meses desde a anterior'].forEach((h) => ht.append(el('th', null, h)));
+    tt.append(el('thead')); tt.tHead.append(ht);
+    const bt = el('tbody');
+    for (const t of trs.slice().reverse()) {
+      const tr = el('tr');
+      tr.append(el('td', null, dbr(t.data)), el('td', null, tipo(t.tipo)), el('td', null, t.ordem), el('td', null, t.foto === 'yes' ? 'sim' : 'não'),
+        el('td', {class: t.desde != null && t.desde < 9 ? 'bad' : ''}, t.desde == null ? '—' : String(t.desde).replace('.', ',')));
+      bt.append(tr);
+    }
+    tt.append(bt);
+    const twt = el('div', {class: 'tw'}); twt.append(tt); k.push(twt);
+  } else k.push(el('p', {class: 'mut'}, 'Nenhuma troca faturada nos últimos 2 anos.'));
+
+  const det = el('details');
+  det.append(el('summary', null, 'Todas as visitas (com a nota de cada foto)'));
+  const tv = el('table'); const hv = el('tr');
+  ['Data', 'Ordem de serviço', 'Técnico', 'Filtro', 'Nota da foto'].forEach((h) => hv.append(el('th', null, h)));
+  tv.append(el('thead')); tv.tHead.append(hv);
+  const bv = el('tbody');
+  for (const v of (D.visitas[c.id] || []).slice().reverse()) {
+    const tr = el('tr');
+    const lab = {w: 'Limpo', n: 'Não limpo', u: 'Incerto', x: 'Sem fotos'}[v[3]];
+    tr.append(el('td', null, dbr(v[0])), el('td', null, v[1]), el('td', null, D.tecs[v[2]]), el('td', {class: v[3] === 'w' ? 'ok' : v[3] === 'n' ? 'bad' : ''}, lab),
+      el('td', null, v[4] == null ? '—' : String(v[4]).replace('.', ',')));
+    bv.append(tr);
+  }
+  tv.append(bv);
+  const twv = el('div', {class: 'tw'}); twv.append(tv);
+  det.append(twv, el('p', {class: 'mut small'}, 'A nota vai de 0 a 1 e mostra o quanto a foto parece um filtro limpo: ' + String(D.limiar.lavado).replace('.', ',') + ' ou mais conta como limpo.'));
+  k.push(det);
+  box.replaceChildren(...k);
+}
+
+function preencheControles() {
+  for (const id of ['de', 'ate']) {
+    const s = $(id); s.replaceChildren(...MESES.map((k) => new Option(mlabel(k) + (k === CUR ? ' (até hoje)' : ''), k)));
+  }
+  $('de').value = S.de; $('ate').value = S.ate;
+  const tecs = [...new Set(D.casas.flatMap((c) => Object.values(c.t).concat([c.tec])))].filter((t) => tecVisivel(t)).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  $('tec').replaceChildren(new Option('Todos', ''), ...tecs.map((t) => new Option(t + (ATIVOS.has(t) ? '' : ' (inativo)'), t)));
+  $('tec').value = tecs.includes(S.tec) ? S.tec : '';
+  S.tec = $('tec').value;
+  const clis = [...new Set(D.casas.map((c) => c.cliente))].filter(Boolean).sort();
+  $('cli').replaceChildren(new Option('Todos', ''), ...clis.map((t) => new Option(t, t)));
+  $('cli').value = S.cli;
+}
+
+function como() {
+  const n = $('como'); n.replaceChildren();
+  const p = (t) => n.append(el('p', null, t));
+  p('Cada visita é marcada como "filtro limpo" quando pelo menos uma das fotos tem nota ' + String(D.limiar.lavado).replace('.', ',') + ' ou mais na verificação automática das fotos.');
+  p('Por mês: cada casa, em cada mês do calendário, conta como "filtro limpo" se pelo menos uma visita do mês teve o filtro limpo, e como "limpeza perdida" se houve visitas com fotos e nenhuma mostrou o filtro limpo. Meses sem visita ou sem fotos não contam. O mês atual não conta até terminar. Na regra de 30 dias, cada prazo conta no mês em que termina, por isso o mês atual já mostra os prazos que terminaram até hoje.');
+  p('A cada ' + S.prazo + ' dias: o prazo começa em cada filtro limpo. Se o filtro aparece limpo dentro do prazo, conta um "limpo no prazo" (várias limpezas no mesmo prazo contam uma vez) e o prazo recomeça na última delas. Se o prazo passa com visitas e nenhum filtro limpo, conta uma limpeza perdida e um novo prazo começa no fim do anterior. O primeiro prazo de cada casa começa na primeira visita que aparece nos dados.');
+  p('Quem responde por cada mês ou prazo: se só um técnico visitou, é ele. Se mais de um visitou, é o mais recente, desde que tenha feito as 2 últimas visitas; senão, é o técnico com mais visitas (no empate, o mais recente).');
+  p('"Casas com pelo menos N meses verificados" esconde casas com poucos meses de dados, como casas novas na rota.');
+}
+
+function tudo() {
+  preencheControles();
+  desenhaResumo();
+  if (S.tab === 'casas') desenhaCasas(); else desenhaTrocas();
+  como();
+}
+
+$('r-mes').addEventListener('click', () => { S.regra = 'mes'; $('r-mes').setAttribute('aria-pressed', 'true'); $('r-30').setAttribute('aria-pressed', 'false'); $('prazo-l').hidden = true; tudo(); });
+$('r-30').addEventListener('click', () => { S.regra = '30'; $('r-30').setAttribute('aria-pressed', 'true'); $('r-mes').setAttribute('aria-pressed', 'false'); $('prazo-l').hidden = false; tudo(); });
+$('prazo').addEventListener('change', () => { S.prazo = Math.max(7, Math.min(90, Math.round(+$('prazo').value || 30))); $('prazo').value = S.prazo; tudo(); });
+$('de').addEventListener('change', () => { S.de = $('de').value; if (S.ate < S.de) S.ate = S.de; tudo(); });
+$('ate').addEventListener('change', () => { S.ate = $('ate').value; if (S.ate < S.de) S.de = S.ate; tudo(); });
+$('tec').addEventListener('change', () => { S.tec = $('tec').value; S.lim = 150; S.tlim = 100; tudo(); });
+$('cli').addEventListener('change', () => { S.cli = $('cli').value; S.lim = 150; S.tlim = 100; tudo(); });
+$('minm').addEventListener('change', () => { S.minm = Math.max(0, Math.round(+$('minm').value || 0)); $('minm').value = S.minm; S.lim = 150; tudo(); });
+$('inat').addEventListener('change', () => { S.inat = $('inat').checked; tudo(); });
+let tm; $('busca').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { S.q = $('busca').value.trim(); S.lim = 150; S.tlim = 100; tudo(); }, 250); });
+$('mostrar').addEventListener('change', () => { S.mostrar = $('mostrar').value; S.lim = 150; desenhaCasas(); });
+$('tmostrar').addEventListener('change', () => { S.tmostrar = $('tmostrar').value; S.tlim = 100; desenhaTrocas(); });
+$('mais').addEventListener('click', () => { S.lim += 150; desenhaCasas(); });
+$('tmais').addEventListener('click', () => { S.tlim += 100; desenhaTrocas(); });
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+  S.tab = b.dataset.tab;
+  document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  $('tab-casas').hidden = S.tab !== 'casas'; $('tab-trocas').hidden = S.tab !== 'trocas';
+  if (S.tab === 'casas') desenhaCasas(); else desenhaTrocas();
+}));
+
+tudo();
+const h = decodeURIComponent(location.hash || '');
+if (h.startsWith('#casa=')) abreCasa(h.slice(6));
+})();
+</script>
+</body>
+</html>
