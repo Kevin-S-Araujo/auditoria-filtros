@@ -103,6 +103,33 @@ td.tlcell{min-width:380px}
 .vph img{width:96px;height:72px;object-fit:cover;border-radius:6px;display:block;cursor:zoom-in}
 .vr.zoom{grid-template-columns:1fr}
 .vr.zoom .vph img{width:100%;max-width:420px;height:auto;cursor:zoom-out}
+/* many-month layout */
+.bar{flex-direction:column;align-items:stretch;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.row .lbl0{font-size:12px;color:var(--mut);min-width:56px;font-weight:600}
+.axis{display:flex;justify-content:space-between;font-size:10px;color:var(--mut);margin-top:3px}
+.bars{gap:2px}
+.ms{display:inline-flex;gap:2px;vertical-align:middle}
+.ms i{width:26px;height:20px;border-radius:3px;font-style:normal;font-size:11px;line-height:20px;text-align:center;background:var(--bg);color:var(--mut);flex:none}
+.ms i.ok{background:var(--okbg);color:var(--ok)}
+.ms i.bad{background:var(--badbg);color:var(--bad)}
+.ms.hd i{background:none;height:auto;line-height:1.2;font-size:10px;color:var(--mut)}
+.ms.hd i.cur{font-style:italic}
+td.strip{white-space:nowrap}
+.heat td.h{text-align:center;min-width:48px;font-size:12px;padding:6px 4px}
+.heat th.hm{text-align:center;padding:8px 4px}
+.heat td:first-child,.heat th:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
+.heat td.na{color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.chip.ok{background:var(--okbg);color:var(--ok);border-color:transparent}
+.chip.bad{background:var(--badbg);color:var(--bad);border-color:transparent}
+details.mg>summary{list-style:none;cursor:pointer}
+details.mg>summary::-webkit-details-marker{display:none}
+details.mg>summary::before{content:"▸";color:var(--mut);font-size:12px}
+details.mg[open]>summary::before{content:"▾"}
+details.mg:not([open])>summary{border-bottom:none}
+details.box>summary{font-size:14px;color:var(--fg);font-weight:600;margin:20px 0 8px}
 </style>
 </head>
 <body>
@@ -111,18 +138,34 @@ td.tlcell{min-width:380px}
   <p class="mut small" id="gerado"></p>
 
   <div class="bar" id="controles">
-    <span class="seg" role="group" aria-label="Regra">
-      <button id="r-30" aria-pressed="true">A cada 30 dias</button>
-      <button id="r-mes" aria-pressed="false">Por mês</button>
-    </span>
-    <label id="prazo-l">Prazo <input type="number" id="prazo" min="7" max="90" step="1" value="30"> dias</label>
-    <label>De <select id="de"></select></label>
-    <label>até <select id="ate"></select></label>
-    <label>Técnico <select id="tec"></select></label>
-    <label>Cliente <select id="cli"></select></label>
-    <label>Casas com pelo menos <input type="number" id="minm" min="0" max="12" step="1" value="0"> meses verificados</label>
-    <label><input type="checkbox" id="inat"> Mostrar técnicos inativos</label>
-    <input type="search" id="busca" placeholder="Buscar endereço ou ID" aria-label="Buscar endereço ou ID">
+    <div class="row">
+      <span class="lbl0">Regra</span>
+      <span class="seg" role="group" aria-label="Regra">
+        <button id="r-30" aria-pressed="true">A cada 30 dias</button>
+        <button id="r-mes" aria-pressed="false">Por mês</button>
+      </span>
+      <label id="prazo-l">Prazo <input type="number" id="prazo" min="7" max="90" step="1" value="30"> dias</label>
+    </div>
+    <div class="row">
+      <span class="lbl0">Período</span>
+      <span class="seg" role="group" aria-label="Período" id="per">
+        <button data-p="1" aria-pressed="false">Último mês</button>
+        <button data-p="3" aria-pressed="false">3 meses</button>
+        <button data-p="6" aria-pressed="false">6 meses</button>
+        <button data-p="tudo" aria-pressed="true">Tudo</button>
+        <button data-p="x" aria-pressed="false">Escolher…</button>
+      </span>
+      <span id="per-x" hidden><label>De <select id="de"></select></label> <label>até <select id="ate"></select></label></span>
+      <span class="mut small" id="per-txt"></span>
+    </div>
+    <div class="row">
+      <span class="lbl0">Filtros</span>
+      <label>Técnico <select id="tec"></select></label>
+      <label>Cliente <select id="cli"></select></label>
+      <label>Casas com pelo menos <input type="number" id="minm" min="0" max="12" step="1" value="0"> meses verificados</label>
+      <label><input type="checkbox" id="inat"> Técnicos inativos</label>
+      <input type="search" id="busca" placeholder="Buscar endereço ou ID" aria-label="Buscar endereço ou ID">
+    </div>
   </div>
   <p class="mut small" id="regra-txt"></p>
 
@@ -136,6 +179,10 @@ td.tlcell{min-width:380px}
       <span class="mut small" id="copiado"></span>
     </div>
     <div class="tw"><table id="resumo"><thead></thead><tbody></tbody></table></div>
+
+    <h3>Mês a mês</h3>
+    <p class="mut small" id="heat-txt"></p>
+    <div class="tw"><table id="heat" class="heat"><thead></thead><tbody></tbody></table></div>
 
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="casas" aria-selected="true">Casas</button>
@@ -156,6 +203,7 @@ td.tlcell{min-width:380px}
         <span><i class="bad">✗</i>Limpeza perdida</span>
         <span><i>·</i>Sem visita, ou mês que não conta</span>
         <span><i>…</i>Mês em andamento</span>
+        <span>Passe o mouse num mês para ver o técnico.</span>
       </div>
       <div class="tw"><table id="casas"><thead></thead><tbody></tbody></table></div>
       <div class="tools"><span class="mut small" id="casas-n"></span><button id="mais" hidden>Mostrar mais 150</button></div>
@@ -188,7 +236,7 @@ td.tlcell{min-width:380px}
   </section>
 </div>
 
-<script src="dados.js?v=20261214045640"></script>
+<script src="dados.js?v=20261214095506"></script>
 <script>
 (function(){
 const D = window.FA_DATA;
@@ -208,7 +256,7 @@ const tipo = (t) => TIPO[t] || t;
 const CUR = D.hoje.slice(0,7);
 const MESES = D.meses;
 const FECHADOS = MESES.filter((k) => k !== CUR);
-const S = {regra: '30', prazo: 30, de: FECHADOS[0], ate: CUR, tec: '', cli: '', minm: 0, inat: false, q: '',
+const S = {regra: '30', prazo: 30, per: 'tudo', de: MESES[0], ate: CUR, tec: '', cli: '', minm: 0, inat: false, q: '',
   sk: 'perd', sd: -1, csk: 'perd', csd: -1, tsk: 'rap', tsd: -1, mostrar: '', tmostrar: 'freq', lim: 150, tlim: 100, tab: 'casas'};
 const casaById = new Map(D.casas.map((c) => [c.id, c]));
 const trocasBy = new Map();
@@ -259,6 +307,16 @@ function periodos(id) {
 }
 
 function noPeriodo(k) { return k >= S.de && k <= S.ate; }
+// period presets: the last N closed months plus the current one
+function aplicaPer() {
+  if (S.per !== 'x') {
+    S.ate = CUR;
+    S.de = S.per === 'tudo' ? MESES[0] : (FECHADOS[Math.max(0, FECHADOS.length - (+S.per))] || CUR);
+  }
+  document.querySelectorAll('#per button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === S.per)));
+  $('per-x').hidden = S.per !== 'x';
+  $('per-txt').textContent = S.de === S.ate ? mfull(S.de) : mlabel(S.de) + ' a ' + mlabel(S.ate) + (S.ate === CUR ? ' (até hoje)' : '');
+}
 function mesesVerificados(c) { return FECHADOS.filter((k) => c.m[k] === 'washed' || c.m[k] === 'missed').length; }
 function casaPassa(c) {
   if (S.cli && c.cliente !== S.cli) return false;
@@ -323,6 +381,7 @@ function head(table, cols, sk, sd, onSort) {
   const tr = el('tr');
   for (const c of cols) {
     const th = el('th', {class: (c.r ? 'r ' : '') + (c.k ? 's' : ''), title: c.k ? 'Clique para ordenar' : null}, c.h + (c.k && c.k === sk ? (sd > 0 ? ' ↑' : ' ↓') : ''));
+    if (c.node) th.replaceChildren(c.node);
     if (c.k) th.addEventListener('click', () => onSort(c.k));
     tr.append(th);
   }
@@ -347,12 +406,17 @@ function desenhaResumo() {
       const col = el('div', {class: 'col', title: mlabel(k) + ': ' + m.perd + ' perdidas, ' + m.bom + ' em dia'});
       const pb = el('div', {class: 'b'}); pb.style.height = (100 * m.perd / maxv) + '%';
       const gb = el('div', {class: 'g'}); gb.style.height = (100 * m.bom / maxv) + '%';
-      const inner = el('div'); inner.style.cssText = 'display:flex;flex-direction:column;justify-content:flex-end;height:30px';
+      const inner = el('div'); inner.style.cssText = 'display:flex;flex-direction:column;justify-content:flex-end;height:100%';
       inner.append(pb, gb);
-      col.append(inner, el('div', {class: 'ml'}, MES[+k.slice(5,7)-1]));
+      col.append(inner);
       bars.append(col);
     }
     b.append(bars);
+    if (meses.length) {
+      const ax = el('div', {class: 'axis'});
+      ax.append(el('span', null, mlabel(meses[0])), el('span', null, meses.length > 1 ? mlabel(meses[meses.length - 1]) : ''));
+      b.append(ax);
+    }
     b.addEventListener('click', () => { S.tec = S.tec === r.tec ? '' : r.tec; $('tec').value = S.tec; S.lim = 150; tudo(); });
     cs.append(b);
   }
@@ -379,6 +443,51 @@ function desenhaResumo() {
   }
   t.tBodies[0].replaceWith(tb);
   window.__resumo = {cols, rows: sorted};
+  desenhaHeat(sorted, meses);
+}
+
+// one row per tech, one column per month: share of periods (or months) kept on time
+function desenhaHeat(rows, meses) {
+  const t = $('heat');
+  $('heat-txt').textContent = (S.regra === 'mes'
+    ? '% de meses com filtro limpo, por técnico e mês.'
+    : '% de prazos de ' + S.prazo + ' dias cumpridos, contados no mês em que o prazo termina.') +
+    ' Quanto mais verde, melhor. Passe o mouse numa célula para ver os números. Clique num técnico para filtrar.';
+  const hr = el('tr');
+  hr.append(el('th', null, 'Técnico'));
+  for (const k of meses) hr.append(el('th', {class: 'hm', title: mfull(k)}, mlabel(k) + (k === CUR ? ' *' : '')));
+  hr.append(el('th', {class: 'hm'}, 'Período'));
+  t.tHead.replaceChildren(hr);
+  const cell = (m, lab) => {
+    const v = m.bom + m.perd;
+    const td = el('td', {class: 'h' + (v ? '' : ' na'), title: lab + ': ' + (v ? m.bom + ' em dia, ' + m.perd + ' perdidas' : 'sem dados')}, v ? Math.round(100 * m.bom / v) + '%' : '·');
+    if (v) td.style.background = 'color-mix(in srgb, var(--ok) ' + Math.round(4 + 42 * m.bom / v) + '%, transparent)';
+    return td;
+  };
+  const tb = el('tbody');
+  const tot = {};
+  for (const r of rows) {
+    const tr = el('tr', {class: 'click'});
+    tr.append(el('td', null, r.tec + (r.ativo ? '' : ' (inativo)')));
+    for (const k of meses) {
+      const m = r.mes[k] || {bom: 0, perd: 0};
+      tot[k] = tot[k] || {bom: 0, perd: 0}; tot[k].bom += m.bom; tot[k].perd += m.perd;
+      tr.append(cell(m, r.tec + ', ' + mlabel(k)));
+    }
+    tr.append(cell({bom: r.bom, perd: r.perd}, r.tec + ', período todo'));
+    tr.addEventListener('click', () => { S.tec = S.tec === r.tec ? '' : r.tec; $('tec').value = S.tec; S.lim = 150; tudo(); });
+    tb.append(tr);
+  }
+  if (rows.length > 1) {
+    const tr = el('tr', {class: 'tot'});
+    tr.append(el('td', null, 'Todos'));
+    let b = 0, p = 0;
+    for (const k of meses) { const m = tot[k] || {bom: 0, perd: 0}; b += m.bom; p += m.perd; tr.append(cell(m, 'Todos, ' + mlabel(k))); }
+    tr.append(cell({bom: b, perd: p}, 'Todos, período todo'));
+    tb.append(tr);
+  }
+  if (!rows.length) tb.append(el('tr', null, ''));
+  t.tBodies[0].replaceWith(tb);
 }
 
 function tabela() {
@@ -415,9 +524,11 @@ function casasVisiveis() {
 function desenhaCasas() {
   const T = txt();
   const meses = MESES.filter((k) => noPeriodo(k) || k === CUR);
-  const cols = [{h: 'Endereço', k: 'end'}, {h: 'Cliente', k: 'cli'}, {h: 'Técnico atual', k: 'tec'}]
-    .concat(meses.map((k) => ({h: mlabel(k) + (k === CUR ? ' (até hoje)' : '')})))
-    .concat([{h: T.perd, k: 'perd', r: 1}, {h: 'Último filtro limpo', k: 'ult'}]);
+  // all months in one compact strip instead of one wide column per month
+  const hs = el('span', {class: 'ms hd'});
+  for (const k of meses) hs.append(el('i', {class: k === CUR ? 'cur' : null, title: mfull(k) + (k === CUR ? ' (até hoje)' : '')}, MES[+k.slice(5,7)-1]));
+  const cols = [{h: 'Endereço', k: 'end'}, {h: 'Cliente', k: 'cli'}, {h: 'Técnico atual', k: 'tec'}, {h: 'Meses', node: hs},
+    {h: T.perd, k: 'perd', r: 1}, {h: 'Último filtro limpo', k: 'ult'}];
   const t = $('casas');
   head(t, cols, S.csk, S.csd, (k) => { if (S.csk === k) S.csd = -S.csd; else { S.csk = k; S.csd = (k === 'perd' || k === 'ult') ? -1 : 1; } desenhaCasas(); });
   const rows = sortRows(casasVisiveis(), S.csk, S.csd);
@@ -426,12 +537,15 @@ function desenhaCasas() {
     const c = r.c;
     const tr = el('tr', {class: 'click', tabindex: '0'});
     tr.append(el('td', null, c.end), el('td', null, c.cliente), el('td', null, c.tec));
+    const strip = el('span', {class: 'ms'});
     for (const k of meses) {
       const st = c.m[k];
-      const cls = st === 'washed' ? 'c ok' : st === 'missed' ? 'c bad' : 'c';
+      const cls = st === 'washed' ? 'ok' : st === 'missed' ? 'bad' : null;
       const sym = st === 'washed' ? '✓' : st === 'missed' ? '✗' : (k === CUR ? '…' : '·');
-      tr.append(el('td', {class: cls, title: (c.t[k] ? c.t[k] : '')}, sym));
+      const what = st === 'washed' ? 'filtro limpo' : st === 'missed' ? 'limpeza perdida' : (k === CUR ? 'mês em andamento' : 'não conta');
+      strip.append(el('i', {class: cls, title: mlabel(k) + ': ' + what + (c.t[k] ? ' · ' + c.t[k] : '')}, sym));
     }
+    const std = el('td', {class: 'strip'}); std.append(strip); tr.append(std);
     tr.append(el('td', {class: 'r'}, nf(r.perd)), el('td', null, dbr(c.ult)));
     tr.addEventListener('click', () => abreCasa(c.id));
     tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') abreCasa(c.id); });
@@ -552,16 +666,32 @@ function desenhaCasa(id) {
   k.push(el('h3', null, 'Histórico de visitas'));
   const vs = (D.visitas[c.id] || []).slice().reverse();
   const meses = [...new Set(vs.map((v) => v[0].slice(0, 7)))];
-  for (const m of meses) {
+  // month overview: one chip per month; the two newest months start open, the rest folded
+  const chips = el('div', {class: 'chips'});
+  const grupos = [];
+  if (meses.length > 2) {
+    const tg = el('button', {class: 'chip'}, 'Abrir todos os meses');
+    tg.addEventListener('click', () => { const abrir = grupos.some((g) => !g.open); grupos.forEach((g) => { g.open = abrir; }); tg.textContent = abrir ? 'Fechar meses antigos' : 'Abrir todos os meses'; if (!abrir) grupos.slice(0, 2).forEach((g) => { g.open = true; }); });
+    chips.append(tg);
+  }
+  k.push(chips);
+  meses.forEach((m, i) => {
     const st = c.m[m] || '';
-    const g = el('div', {class: 'mg'});
-    const hd = el('div', {class: 'mgh'});
+    const g = el('details', {class: 'mg'});
+    if (i < 2) g.open = true;
+    grupos.push(g);
+    const hd = el('summary', {class: 'mgh'});
     const lab = st === 'washed' ? ['ok', '✓ Filtro limpo no mês'] : st === 'missed' ? ['bad', '✗ Limpeza perdida no mês'] : m === CUR ? ['', '… Mês em andamento'] : ['', 'Mês não conta'];
     hd.append(el('b', null, mfull(m)), el('span', {class: 'pill ' + lab[0]}, lab[1]));
     if (c.t[m]) hd.append(el('span', {class: 'mut small'}, 'Responsável: ' + c.t[m]));
     const mv = vs.filter((v) => v[0].startsWith(m));
-    hd.append(el('span', {class: 'mut small'}, nf(mv.length) + (mv.length === 1 ? ' visita' : ' visitas')));
+    const nl = mv.filter((v) => v[3] === 'w').length;
+    hd.append(el('span', {class: 'mut small'}, nf(mv.length) + (mv.length === 1 ? ' visita' : ' visitas') + ' · ' + nf(nl) + ' com filtro limpo'));
     g.append(hd);
+    const chip = el('button', {class: 'chip ' + lab[0], title: mfull(m) + ': ' + lab[1].slice(2) + ', ' + nl + ' de ' + mv.length + ' visitas com filtro limpo'},
+      mlabel(m) + ' ' + (st === 'washed' ? '✓' : st === 'missed' ? '✗' : m === CUR ? '…' : '·'));
+    chip.addEventListener('click', () => { g.open = true; g.scrollIntoView({behavior: 'smooth', block: 'start'}); });
+    chips.append(chip);
     for (const v of mv) {
       const row = el('div', {class: 'vr'});
       const dt = new Date(v[0] + 'T12:00:00Z');
@@ -580,11 +710,13 @@ function desenhaCasa(id) {
       g.append(row);
     }
     k.push(g);
-  }
+  });
   if (!vs.length) k.push(el('p', {class: 'mut'}, 'Sem visitas no período.'));
   k.push(el('p', {class: 'mut small'}, D.sem_fotos ? 'Esta versão não inclui as fotos.' : 'A foto mostrada é a do filtro. Visitas sem foto do filtro não têm foto aqui (as outras fotos são da piscina ou do quintal). Clique na foto para ampliar.'));
 
-  k.push(el('h3', null, 'Prazos de ' + S.prazo + ' dias'));
+  const pbox = el('details', {class: 'box'});
+  pbox.append(el('summary', null, 'Prazos de ' + S.prazo + ' dias (' + nf(per.length) + ': ' + nf(per.filter((p) => p.tipo === 'ok').length) + ' em dia, ' + nf(per.filter((p) => p.tipo !== 'ok').length) + ' perdidos)'));
+  k.push(pbox);
   const tp = el('table'); const hp = el('tr');
   ['Início', 'Fim', 'Resultado', 'Técnico'].forEach((h) => hp.append(el('th', null, h)));
   tp.append(el('thead')); tp.tHead.append(hp);
@@ -597,7 +729,7 @@ function desenhaCasa(id) {
   }
   tp.append(bp);
   const twp = el('div', {class: 'tw'}); twp.append(tp);
-  k.push(per.length ? twp : el('p', {class: 'mut'}, 'Sem prazos completos ainda.'));
+  pbox.append(per.length ? twp : el('p', {class: 'mut'}, 'Sem prazos completos ainda.'));
 
   k.push(el('h3', null, 'Trocas de filtro nos últimos 2 anos'));
   if (trs.length) {
@@ -652,6 +784,7 @@ function como() {
 }
 
 function tudo() {
+  aplicaPer();
   preencheControles();
   desenhaResumo();
   if (S.tab === 'casas') desenhaCasas(); else desenhaTrocas();
@@ -661,6 +794,7 @@ function tudo() {
 $('r-mes').addEventListener('click', () => { S.regra = 'mes'; $('r-mes').setAttribute('aria-pressed', 'true'); $('r-30').setAttribute('aria-pressed', 'false'); $('prazo-l').hidden = true; tudo(); });
 $('r-30').addEventListener('click', () => { S.regra = '30'; $('r-30').setAttribute('aria-pressed', 'true'); $('r-mes').setAttribute('aria-pressed', 'false'); $('prazo-l').hidden = false; tudo(); });
 $('prazo').addEventListener('change', () => { S.prazo = Math.max(7, Math.min(90, Math.round(+$('prazo').value || 30))); $('prazo').value = S.prazo; tudo(); });
+document.querySelectorAll('#per button').forEach((b) => b.addEventListener('click', () => { S.per = b.dataset.p; S.lim = 150; tudo(); }));
 $('de').addEventListener('change', () => { S.de = $('de').value; if (S.ate < S.de) S.ate = S.de; tudo(); });
 $('ate').addEventListener('change', () => { S.ate = $('ate').value; if (S.ate < S.de) S.de = S.ate; tudo(); });
 $('tec').addEventListener('change', () => { S.tec = $('tec').value; S.lim = 150; S.tlim = 100; tudo(); });
